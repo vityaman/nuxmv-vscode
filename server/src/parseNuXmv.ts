@@ -35,11 +35,6 @@ class CollectingErrorListener extends BaseErrorListener {
     msg: string,
     exception: RecognitionException | null,
   ): void {
-    if (exception != null) {
-      this.diagnostics.push(antlrThrownDiagnostic(exception.message))
-      return
-    }
-
     let len = 1
     if (offendingSymbol != null) {
       const t = offendingSymbol.text
@@ -48,13 +43,14 @@ class CollectingErrorListener extends BaseErrorListener {
       }
     }
 
-    const line0 = line - 1
-    const range = Range.create(line0, charPositionInLine, line0, charPositionInLine + len)
+    const line0 = Math.max(0, line - 1)
+    const col0 = Math.max(0, charPositionInLine)
+    const range = Range.create(line0, col0, line0, col0 + len)
 
     this.diagnostics.push({
       severity: DiagnosticSeverity.Error,
-      range: range,
-      message: msg,
+      range,
+      message: msg !== '' ? msg : (exception?.message ?? 'Syntax error'),
       source: 'nuxmv',
     })
   }

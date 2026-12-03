@@ -34,7 +34,48 @@
         "scopeName": "source.nuxmv",
         "path": "./syntaxes/nuxmv.tmLanguage.json"
       }
-    ]
+    ],
+    "snippets": [
+      {
+        "language": "nuxmv",
+        "path": "./snippets/nuxmv.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "nuxmv.verifyFile",
+        "title": "Verify File",
+        "category": "nuXmv",
+        "icon": "$(play)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "nuxmv.verifyFile",
+          "when": "editorLangId == nuxmv",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "nuXmv",
+      "properties": {
+        "nuxmv.executablePath": {
+          "type": "string",
+          "default": "nuXmv",
+          "description": "Path to the nuXmv executable."
+        },
+        "nuxmv.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra CLI arguments passed to nuXmv."
+        }
+      }
+    }
   },
   "scripts": {
     "lint": "npm run generate && eslint .",

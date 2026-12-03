@@ -116,6 +116,8 @@ export interface FormatNuXmvOptions {
    * When false, return the original source unchanged if they differ.
    */
   readonly strict?: boolean
+  /** Spaces per indent level (default: 2). */
+  readonly tabSize?: number
 }
 
 function defaultChannelSnapshotFromTokens(all: AntlrToken[]): NuXmvDefaultTokenSnapshot[] {
@@ -342,14 +344,15 @@ function commentIndentForNextDefault(
   inModuleBody: boolean,
   lineIndent: number,
   nextDefaultType: number | null,
+  step: number,
 ): number {
   if (
     inModuleBody
-    && lineIndent >= 4
+    && lineIndent >= step * 2
     && nextDefaultType !== null
     && MODULE_INNER_HEADERS.has(nextDefaultType)
   ) {
-    return 2
+    return step
   }
   return lineIndent
 }
@@ -411,6 +414,9 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
     return null
   }
 
+  const step = Math.max(1, Math.floor(options?.tabSize ?? 2))
+  const bodyStep = step * 2
+
   const out: string[] = []
   let prevDefault: number | null = null
   let atLineStart = true
@@ -429,7 +435,7 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
     if (nd < tokens.length && tokens[nd].channel === Token.DEFAULT_CHANNEL) {
       nextDefTy = tokens[nd].type
     }
-    const cIndent = commentIndentForNextDefault(inModuleBody, lineIndent, nextDefTy)
+    const cIndent = commentIndentForNextDefault(inModuleBody, lineIndent, nextDefTy, step)
 
     let k = from
     let hadNewlineInWs = false
@@ -483,34 +489,34 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
   let assignRhsContinuationExtra = false
 
   const emitDefault = (ty: number, text: string): void => {
-    if (MODULE_INNER_HEADERS.has(ty) && inModuleBody && atLineStart && lineIndent === 4) {
-      lineIndent = 2
+    if (MODULE_INNER_HEADERS.has(ty) && inModuleBody && atLineStart && lineIndent === bodyStep) {
+      lineIndent = step
     }
 
     if (atLineStart) {
       let indentCols: number
       if (ty === NuXmvLexer.ESAC) {
-        indentCols = lineIndent + 2 * Math.max(0, nestDepth - 1) + 2 * Math.max(0, caseDepth - 1)
+        indentCols = lineIndent + step * Math.max(0, nestDepth - 1) + step * Math.max(0, caseDepth - 1)
       }
       else if (ty === NuXmvLexer.RPAREN || ty === NuXmvLexer.RBRACK || ty === NuXmvLexer.RBRACE) {
         let caseExtras = 0
         if (caseDepth > 0) {
-          caseExtras = nestDepth > 0 ? 2 * (caseDepth - 1) : 2 * caseDepth
+          caseExtras = nestDepth > 0 ? step * (caseDepth - 1) : step * caseDepth
         }
-        indentCols = lineIndent + 2 * Math.max(0, nestDepth - 1) + caseExtras
+        indentCols = lineIndent + step * Math.max(0, nestDepth - 1) + caseExtras
       }
       else {
         let caseExtras = 0
         if (caseDepth > 0) {
-          caseExtras = nestDepth > 0 ? 2 * (caseDepth - 1) : 2 * caseDepth
+          caseExtras = nestDepth > 0 ? step * (caseDepth - 1) : step * caseDepth
         }
-        indentCols = lineIndent + 2 * nestDepth + caseExtras
+        indentCols = lineIndent + step * nestDepth + caseExtras
       }
       if (assignRhsContinuationExtra) {
-        indentCols += 2
+        indentCols += step
       }
       if (ty === NuXmvLexer.COLON && caseDepth > 0) {
-        indentCols += 2
+        indentCols += step
       }
       out.push(' '.repeat(indentCols))
       atLineStart = false
@@ -574,7 +580,7 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
         && nestDepth > 0
         && caseDepth === 0
         && (
-          lineIndent < 4
+          lineIndent < bodyStep
           // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- loop-carried `prevDefault`
           || (assignRhsSeenNonGroupTokenAfterOp && prevDefault === NuXmvLexer.LPAREN)
         )
@@ -623,7 +629,7 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
         emitNl(out)
         moduleHead = false
         inModuleBody = true
-        lineIndent = 2
+        lineIndent = step
         atLineStart = true
       }
     }
@@ -637,14 +643,14 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
         emitNl(out)
         moduleHead = false
         inModuleBody = true
-        lineIndent = 2
+        lineIndent = step
         atLineStart = true
       }
     }
 
-    if (MODULE_BODY_BLOCK_OPEN.has(ty) && inModuleBody && lineIndent === 2) {
+    if (MODULE_BODY_BLOCK_OPEN.has(ty) && inModuleBody && lineIndent === step) {
       emitNl(out)
-      lineIndent = 4
+      lineIndent = bodyStep
       atLineStart = true
     }
 
@@ -655,7 +661,7 @@ export function formatNuXmvText(source: string, options?: FormatNuXmvOptions): s
       emitNl(out)
       atLineStart = true
       if (inModuleBody) {
-        lineIndent = 4
+        lineIndent = bodyStep
       }
     }
   }

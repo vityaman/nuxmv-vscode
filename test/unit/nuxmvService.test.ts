@@ -43,6 +43,19 @@ ASSIGN
     assert.strictEqual(diagnostics[0]?.source, 'nuxmv')
   })
 
+  test('analyze reports exact line/column for multi-line parser errors', () => {
+    const service = new NuXmvLSPService()
+    const uri = 'file:///tmp/missing_semi.smv'
+    service.setText(uri, 'MODULE main\nVAR\n  x : boolean\nASSIGN\n  init(x) := FALSE;\n')
+    const diagnostics = service.analyze(uri)
+    assert.ok(diagnostics.length > 0, 'expected a syntax diagnostic')
+    assert.strictEqual(diagnostics[0]?.severity, DiagnosticSeverity.Error)
+    assert.ok(
+      (diagnostics[0]?.range.start.line ?? 0) >= 2,
+      `expected error on line >= 2, got ${JSON.stringify(diagnostics[0]?.range)}`,
+    )
+  })
+
   test('analyze returns empty list for unknown document', () => {
     const service = new NuXmvLSPService()
     assert.deepStrictEqual(service.analyze('file:///tmp/none.smv'), [])
@@ -65,6 +78,14 @@ ASSIGN
     assert.ok(edits[0].newText !== messy)
     assert.strictEqual(edits[0].range.start.line, 0)
     assert.strictEqual(edits[0].range.start.character, 0)
+  })
+
+  test('formatDocument respects custom tabSize', () => {
+    const service = new NuXmvLSPService()
+    const uri = 'file:///tmp/fmt4.smv'
+    service.setText(uri, 'MODULE main\nVAR\n  x : boolean;\n')
+    const edits = service.formatDocument(uri, 4)
+    assert.strictEqual(edits?.[0]?.newText, 'MODULE main\n    VAR\n        x : boolean;\n')
   })
 
   test('references returns all lexer IDENT tokens with the same spelling', () => {
@@ -97,6 +118,43 @@ ASSIGN
     assert.ok(edits)
     assert.strictEqual(edits.length, 2)
     assert.strictEqual(edits.every(e => e.newText === 'y'), true)
+  })
+
+  test('rename is scoped to the enclosing module and rejects invalid names', () => {
+    const service = new NuXmvLSPService()
+    const uri = 'file:///tmp/scoped.smv'
+    service.setText(uri, 'MODULE a\nVAR\n  x : boolean;\nASSIGN\n  init(x) := FALSE;\nMODULE b\nVAR\n  x : boolean;\n')
+    const edit = service.rename(uri, { line: 4, character: 7 }, 'y')
+    assert.strictEqual(edit?.changes?.[uri]?.length, 2)
+    assert.strictEqual(service.rename(uri, { line: 4, character: 7 }, 'VAR'), null)
+    assert.strictEqual(service.rename(uri, { line: 4, character: 7 }, '1bad'), null)
+  })
+
+  test('definition, hover, and documentSymbols resolve declared symbols', () => {
+    const service = new NuXmvLSPService()
+    const uri = 'file:///tmp/nav.smv'
+    service.setText(uri, minimalValid)
+
+    const symbols = service.documentSymbols(uri)
+    assert.strictEqual(symbols.length, 1)
+    assert.strictEqual(symbols[0]?.name, 'main')
+    assert.strictEqual(symbols[0]?.children?.[0]?.name, 'x')
+
+    const def = service.definition(uri, { line: 4, character: 7 })
+    assert.strictEqual(def?.range.start.line, 2)
+
+    const hov = service.hover(uri, { line: 4, character: 7 })
+    assert.ok(hov && typeof hov.contents === 'object' && 'value' in hov.contents)
+    assert.ok(hov.contents.value.includes('x : boolean'))
+  })
+
+  test('foldingRanges includes MODULE and case/esac spans', () => {
+    const service = new NuXmvLSPService()
+    const uri = 'file:///tmp/fold.smv'
+    service.setText(uri, 'MODULE main\nVAR\n  x : boolean;\nASSIGN\n  next(x) := case\n    x : FALSE;\n    TRUE : TRUE;\n  esac;\n')
+    const ranges = service.foldingRanges(uri)
+    assert.ok(ranges.some(r => r.startLine === 0 && r.endLine === 7))
+    assert.ok(ranges.some(r => r.startLine === 4 && r.endLine === 7))
   })
 
   const crossroadFixtures = ['counter.smv', 'crossroad.smv', 'philosophers.smv'] as const

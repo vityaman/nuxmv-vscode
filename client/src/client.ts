@@ -27,7 +27,10 @@ export class NuXmvLSPClient {
     }
 
     const clientOptions: LanguageClientOptions = {
-      documentSelector: [{ scheme: 'file', language: 'nuxmv' }],
+      documentSelector: [
+        { scheme: 'file', language: 'nuxmv' },
+        { scheme: 'untitled', language: 'nuxmv' },
+      ],
       diagnosticPullOptions: {
         onChange: true,
         onSave: true,

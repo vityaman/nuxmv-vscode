@@ -1,0 +1,78 @@
+{
+  "MODULE": {
+    "prefix": "MODULE",
+    "body": [
+      "MODULE ${1:main}",
+      "VAR",
+      "  ${2:x} : ${3:boolean};",
+      "ASSIGN",
+      "  init(${2:x}) := ${4:FALSE};",
+      "  next(${2:x}) := ${0:x};"
+    ],
+    "description": "nuXmv MODULE skeleton"
+  },
+  "case ... esac": {
+    "prefix": "case",
+    "body": [
+      "case",
+      "  ${1:cond} : ${2:val};",
+      "  TRUE : ${3:default};",
+      "esac"
+    ],
+    "description": "nuXmv case expression"
+  },
+  "VAR": {
+    "prefix": "VAR",
+    "body": [
+      "VAR",
+      "  ${1:x} : ${2:boolean};"
+    ],
+    "description": "VAR section"
+  },
+  "IVAR": {
+    "prefix": "IVAR",
+    "body": [
+      "IVAR",
+      "  ${1:inp} : ${2:boolean};"
+    ],
+    "description": "IVAR section"
+  },
+  "DEFINE": {
+    "prefix": "DEFINE",
+    "body": [
+      "DEFINE",
+      "  ${1:name} := ${2:expr};"
+    ],
+    "description": "DEFINE section"
+  },
+  "ASSIGN": {
+    "prefix": "ASSIGN",
+    "body": [
+      "ASSIGN",
+      "  init(${1:x}) := ${2:FALSE};",
+      "  next(${1:x}) := ${3:x};"
+    ],
+    "description": "ASSIGN section"
+  },
+  "LTLSPEC": {
+    "prefix": "LTLSPEC",
+    "body": [
+      "LTLSPEC G (${1:expr});"
+    ],
+    "description": "LTL specification"
+  },
+  "CTLSPEC": {
+    "prefix": "CTLSPEC",
+    "body": [
+      "CTLSPEC AG (${1:expr});"
+    ],
+    "description": "CTL specification"
+  },
+  "INVARSPEC": {
+    "prefix": "INVARSPEC",
+    "body": [
+      "INVARSPEC ${1:expr};"
+    ],
+    "description": "Invariant specification"
+  }
+}

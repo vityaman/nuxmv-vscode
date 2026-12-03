@@ -5,6 +5,7 @@ import {
   TextDocumentSyncKind,
   TextDocuments,
   type DocumentFormattingParams,
+  type FoldingRangeParams,
   type PrepareRenameParams,
   type ReferenceParams,
   type RenameParams,
@@ -42,6 +43,10 @@ connection.onInitialize(() => {
         workspaceDiagnostics: false,
       },
       referencesProvider: true,
+      definitionProvider: true,
+      hoverProvider: true,
+      documentSymbolProvider: true,
+      foldingRangeProvider: true,
       renameProvider: {
         prepareProvider: true,
       },
@@ -51,7 +56,23 @@ connection.onInitialize(() => {
 })
 
 connection.onCompletion((params: TextDocumentPositionParams) => {
-  return service.completion(params.textDocument.uri)
+  return service.completion(params.textDocument.uri, params.position)
+})
+
+connection.onDefinition((params: TextDocumentPositionParams) => {
+  return service.definition(params.textDocument.uri, params.position)
+})
+
+connection.onHover((params: TextDocumentPositionParams) => {
+  return service.hover(params.textDocument.uri, params.position)
+})
+
+connection.onDocumentSymbol((params: { textDocument: TextDocumentIdentifier }) => {
+  return service.documentSymbols(params.textDocument.uri)
+})
+
+connection.onFoldingRanges((params: FoldingRangeParams) => {
+  return service.foldingRanges(params.textDocument.uri)
 })
 
 connection.onReferences((params: ReferenceParams) => {
@@ -67,7 +88,7 @@ connection.onRenameRequest((params: RenameParams) => {
 })
 
 connection.onDocumentFormatting((params: DocumentFormattingParams) => {
-  return service.formatDocument(params.textDocument.uri)
+  return service.formatDocument(params.textDocument.uri, params.options.tabSize)
 })
 
 connection.languages.diagnostics.on((params: { textDocument: TextDocumentIdentifier }) => {

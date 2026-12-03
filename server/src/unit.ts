@@ -1,17 +1,22 @@
 import type { NuXmvParser, ProgramContext } from '../generated/NuXmvParser.js'
 import type { Diagnostic } from 'vscode-languageserver/node'
 import { parseNuXmvDocument } from './parseNuXmv.js'
-import {
-  type IdentifierOccurrence,
-  collectIdentifierOccurrences,
-  collectVariables,
-} from './variable.js'
+import { type NuXmvIndex, buildNuXmvIndex } from './variable.js'
+
+const EMPTY_INDEX: NuXmvIndex = {
+  modules: [],
+  moduleByName: new Map(),
+  occurrences: [],
+  variables: [],
+  caseRanges: [],
+}
 
 export class NuXmvUnit {
   private _text = ''
   private _tree: ProgramContext | undefined
   private _parser: NuXmvParser | undefined
   private _diagnostics: Diagnostic[] = []
+  private _index: NuXmvIndex | undefined
 
   get text(): string {
     return this._text
@@ -25,18 +30,12 @@ export class NuXmvUnit {
     return this._diagnostics
   }
 
-  get variables(): readonly string[] {
+  get index(): NuXmvIndex {
     if (!this._tree) {
-      return []
+      return EMPTY_INDEX
     }
-    return collectVariables(this._tree)
-  }
-
-  get identifierOccurrences(): readonly IdentifierOccurrence[] {
-    if (!this._tree) {
-      return []
-    }
-    return collectIdentifierOccurrences(this._tree)
+    this._index ??= buildNuXmvIndex(this._tree)
+    return this._index
   }
 
   setText(content: string): void {
@@ -46,6 +45,7 @@ export class NuXmvUnit {
     this._tree = tree
     this._parser = parser
     this._diagnostics = diagnostics
+    this._index = undefined
   }
 
   formatParseTree(): string | undefined {

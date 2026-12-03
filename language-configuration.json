@@ -18,11 +18,5 @@
     { "open": "[", "close": "]" },
     { "open": "(", "close": ")" },
     { "open": "\"", "close": "\"" }
-  ],
-  "folding": {
-    "markers": {
-      "start": "^\\s*case\\b",
-      "end": "^\\s*esac\\b"
-    }
-  }
+  ]
 }
